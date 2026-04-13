@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Edit Customer{% endblock %}
+{% block content %}
+<h1>Edit Customer</h1>
+<form method="post">
+    <div class="mb-3">
+        <label class="form-label">Name</label>
+        <input name="name" class="form-control" required value="{{ customer.name }}">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Address</label>
+        <input name="address" class="form-control" value="{{ customer.address }}">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Phone</label>
+        <input name="phone" class="form-control" value="{{ customer.phone }}">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input name="email" class="form-control" type="email" value="{{ customer.email }}">
+    </div>
+    <div class="mb-3">
+        <label class="form-label">State</label>
+        <input name="state" class="form-control" value="{{ customer.state }}">
+    </div>
+
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-link" href="{{ url_for('list_customers') }}">Cancel</a>
+</form>
+{% endblock %}

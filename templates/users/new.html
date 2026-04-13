@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">
+          <h4 class="mb-0">Create New User</h4>
+        </div>
+
+        <div class="card-body">
+          <form method="POST" action="">
+            <!-- Username -->
+            <div class="mb-3">
+              <label class="form-label">Username</label>
+              <input type="text" name="username" class="form-control" placeholder="Enter username" required>
+            </div>
+
+            <!-- Password -->
+            <div class="mb-3">
+              <label class="form-label">Password</label>
+              <input type="password" name="password" class="form-control" placeholder="Enter password" required>
+            </div>
+
+            <!-- Role -->
+            <div class="mb-3">
+              <label class="form-label">Role</label>
+              <select name="role" class="form-select" required>
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+              </select>
+              <small class="form-text text-muted">Only admin can create or delete users.</small>
+            </div>
+
+            <!-- Customer Access (MULTI SELECT) -->
+            <div class="mb-3">
+              <label class="form-label">Customer Access</label>
+              <select class="form-select" name="customer_ids" multiple size="6" aria-label="Customer access">
+                {% if customers %}
+                  {% for cust in customers %}
+                    <option value="{{ cust.id }}">{{ cust.name }}</option>
+                  {% endfor %}
+                {% else %}
+                  <option disabled>-- no customers available --</option>
+                {% endif %}
+              </select>
+              <div class="form-text">Hold Ctrl (or Cmd) to select multiple customers.</div>
+            </div>
+
+            <!-- Buttons -->
+            <div class="d-flex justify-content-between">
+              <div>
+                <button type="submit" class="btn btn-success">Create</button>
+                <a href="{{ url_for('list_users') }}" class="btn btn-secondary ms-2">Cancel</a>
+              </div>
+            </div>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

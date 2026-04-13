@@ -1,0 +1,156 @@
+{# templates/invoice_list.html #}
+{% extends "base.html" %}
+{% block title %}Invoices{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h1>Invoices</h1>
+    <a href="{{ url_for('new_invoice') }}" class="btn btn-primary">New Invoice</a>
+
+  </div>
+
+  <form id="filter-form" method="get" class="mb-3">
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label">Invoice #</label>
+        <input type="text" name="invoice_number" class="form-control" placeholder="Invoice number" value="{{ filters.invoice_number }}">
+      </div>
+
+      <div class="col-md-3">
+        <label class="form-label">Customer</label>
+        <select name="customer_id" class="form-select">
+          <option value="">-- All customers --</option>
+          {% for c in customers %}
+            <option value="{{ c.id }}" {% if filters.customer_id|string == c.id|string %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="col-md-2">
+        <label class="form-label">Start</label>
+        <input type="date" name="start" class="form-control" value="{{ start }}">
+      </div>
+      <div class="col-md-2">
+        <label class="form-label">End</label>
+        <input type="date" name="end" class="form-control" value="{{ end }}">
+      </div>
+
+      <div class="col-md-2 d-grid">
+        <button type="submit" class="btn btn-outline-primary mt-4">Filter</button>
+      </div>
+    </div>
+    <div class="mt-2">
+      <a href="{{ url_for('index') }}" class="link-secondary">Reset</a>
+    </div>
+  </form>
+
+  <div class="mb-2 d-flex gap-2">
+    <button id="print-selected" class="btn btn-sm btn-secondary">Print Selected</button>
+    <button id="export-selected" class="btn btn-sm btn-outline-secondary">Export CSV</button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-striped align-middle">
+      <thead>
+        <tr>
+          <th style="width:36px;"><input id="select-all" type="checkbox"></th>
+          <th>Sr.No</th>
+          <th>Invoice </th>
+          <th>Date</th>
+          <th>Customer</th>
+          <th>Items</th>
+          <th>Amount</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for inv in invoices %}
+        <tr>
+          <td><input type="checkbox" class="row-checkbox" data-id="{{ inv.id }}"></td>
+          <td>{{ inv.id }}</td>
+          <td>{{ inv.invoice_number or '—' }}</td>
+          <td>{{ inv.date.strftime('%Y-%m-%d') if inv.date else '—' }}</td>
+          <td>{{ inv.customer.name if inv.customer else '—' }}</td>
+          <td>
+            {% if inv.items is defined %}
+              {{ inv.items|length }}
+            {% else %}
+              0
+            {% endif %}
+          </td>
+          <td>{{ "%.2f"|format(inv.total_amount) }}</td>
+          <td>
+            <a href="{{ url_for('invoice_view', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+            <a href="{{ url_for('edit_invoice', invoice_id=inv.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-center">No invoices found</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pagination and pagination.pages > 1 %}
+  <nav aria-label="pagination">
+    <ul class="pagination">
+      {% if pagination.has_prev %}
+      <li class="page-item"><a class="page-link" href="{{ url_for('index', page=pagination.prev_num, **request.args.to_dict()) }}">Previous</a></li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">Previous</span></li>
+      {% endif %}
+
+      {% for p in pagination.iter_pages(left_edge=2, right_edge=2, left_current=2, right_current=2) %}
+        {% if p %}
+          <li class="page-item {% if p == pagination.page %}active{% endif %}">
+            <a class="page-link" href="{{ url_for('index', page=p, **request.args.to_dict()) }}">{{ p }}</a>
+          </li>
+        {% else %}
+          <li class="page-item disabled"><span class="page-link">…</span></li>
+        {% endif %}
+      {% endfor %}
+
+      {% if pagination.has_next %}
+      <li class="page-item"><a class="page-link" href="{{ url_for('index', page=pagination.next_num, **request.args.to_dict()) }}">Next</a></li>
+      {% else %}
+      <li class="page-item disabled"><span class="page-link">Next</span></li>
+      {% endif %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+
+<script>
+  const selectAll = document.getElementById('select-all');
+  const printBtn = document.getElementById('print-selected');
+  const exportBtn = document.getElementById('export-selected');
+
+  function updateBulkButtons() {
+    const anyChecked = Array.from(document.querySelectorAll('.row-checkbox')).some(cb => cb.checked);
+    printBtn.disabled = !anyChecked;
+    exportBtn.disabled = !anyChecked;
+  }
+
+  selectAll?.addEventListener('change', function() {
+    document.querySelectorAll('.row-checkbox').forEach(cb => cb.checked = this.checked);
+    updateBulkButtons();
+  });
+
+  document.addEventListener('change', function(e){
+    if(e.target && e.target.classList.contains('row-checkbox')) updateBulkButtons();
+  });
+
+  exportBtn?.addEventListener('click', function() {
+    const ids = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => cb.dataset.id);
+    if (!ids.length) return;
+    window.open('{{ url_for("export_invoices_csv") }}?ids=' + encodeURIComponent(ids.join(',')), '_blank');
+  });
+
+  printBtn?.addEventListener('click', function() {
+    const ids = Array.from(document.querySelectorAll('.row-checkbox:checked')).map(cb => cb.dataset.id);
+    if (!ids.length) return;
+    window.open('{{ url_for("print_invoices") }}?ids=' + encodeURIComponent(ids.join(',')), '_blank');
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Edit Invoice{% endblock %}
+
+{% block content %}
+<div class="container">
+  <h1 class="mt-4 mb-4">Edit Invoice #{{ invoice.id }}</h1>
+
+  <form method="post" id="invoice-form">
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label for="customer_id">Customer</label>
+        <select class="form-control" id="customer_id" name="customer_id" required>
+          <option value="">-- choose customer --</option>
+          {% for c in customers %}
+            <option value="{{ c.id }}" {% if invoice.customer_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="tax_percent">Tax %</label>
+        <input type="number" step="0.01" class="form-control" id="tax_percent" name="tax_percent" value="{{ invoice.tax_percent }}">
+      </div>
+    </div>
+
+    <h4>Items</h4>
+    <input type="hidden" id="item-count" name="item-count" value="0">
+
+    <table class="table table-striped">
+      <thead>
+        <tr>
+          <th style="width:50px">#</th>
+          <th>Item Name</th>
+          <th>HSN/SAC</th>
+          <th style="width:120px">Qty</th>
+          <th style="width:120px">Unit</th>
+          <th style="width:160px">Rate</th>
+          <th style="width:110px">Action</th>
+        </tr>
+      </thead>
+      <tbody id="items-body">
+        <!-- rows added by JS -->
+      </tbody>
+    </table>
+
+    <button type="button" class="btn btn-secondary mb-3" id="add-row-btn">Add Row</button>
+
+    <div class="form-group">
+      <label for="notes">Notes</label>
+      <textarea class="form-control" id="notes" name="notes" rows="4">{{ invoice.notes }}</textarea>
+    </div>
+
+    <div class="mt-3">
+      <button type="submit" class="btn btn-primary">Save</button>
+      <a href="{{ url_for('invoice_view', invoice_id=invoice.id) }}" class="btn btn-link">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  let itemCountEl = document.getElementById('item-count');
+  let itemsBody = document.getElementById('items-body');
+  let addBtn = document.getElementById('add-row-btn');
+
+  function getNextIndex(){
+    return parseInt(itemCountEl.value || '0', 10) + 1;
+  }
+  function updateItemCount(val){
+    itemCountEl.value = val;
+  }
+
+  function createRow(data){
+    const idx = getNextIndex();
+    const tr = document.createElement('tr');
+    tr.id = 'item-row-' + idx;
+
+    // sanitize simple quotes for insertion
+    const safe = (v)=> (v===undefined || v===null) ? '' : String(v).replace(/"/g,'&quot;').replace(/\n/g,' ');
+
+    tr.innerHTML = `
+      <td class="align-middle">${idx}</td>
+      <td>
+        <input type="text" class="form-control" name="item_name-${idx}" value="${safe(data && (data.item_name || data.description))}" placeholder="Item name">
+      </td>
+      <td>
+        <input type="text" class="form-control" name="hsn-${idx}" value="${safe(data && (data.hsn || data.hsn_code || ''))}" placeholder="HSN/SAC">
+      </td>
+      <td>
+        <input type="number" step="1" min="0" class="form-control" name="qty-${idx}" value="${safe(data && (data.qty || data.quantity || 0))}">
+      </td>
+      <td>
+        <input type="text" class="form-control" name="unit-${idx}" value="${safe(data && (data.unit || data.u || ''))}" placeholder="Unit (Kg, Pc)">
+      </td>
+      <td>
+        <input type="number" step="0.01" class="form-control" name="rate-${idx}" value="${safe(data && (data.rate || data.unit_price || ''))}">
+      </td>
+      <td>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(${idx})">Remove</button>
+      </td>
+    `;
+
+    itemsBody.appendChild(tr);
+    updateItemCount(idx);
+  }
+
+  window.removeRow = function(idx){
+    const row = document.getElementById('item-row-' + idx);
+    if(!row) return;
+    row.parentNode.removeChild(row);
+
+    // re-number rows and rename inputs
+    const rows = itemsBody.querySelectorAll('tr');
+    let count = 0;
+    rows.forEach(function(r, i){
+      count = i+1;
+      r.id = 'item-row-' + count;
+      r.cells[0].textContent = count;
+
+      const inputs = r.querySelectorAll('input');
+      inputs.forEach(function(inp){
+        const oldName = inp.getAttribute('name') || '';
+        const parts = oldName.split('-');
+        // last segment is index
+        parts[parts.length-1] = count;
+        const newName = parts.join('-');
+        inp.setAttribute('name', newName);
+      });
+    });
+    updateItemCount(count);
+  };
+
+  addBtn.addEventListener('click', function(){ createRow(); });
+
+  // Pre-populate rows from 'invoice.items' passed by server.
+  const initialItems = [
+    {% for it in invoice.items %}
+    {
+      item_name: "{{ (it.description if it.description is defined else (it.item_name if it.item_name is defined else ''))|e }}",
+      hsn: "{{ (it.hsn if it.hsn is defined else (it.hsn_code if it.hsn_code is defined else ''))|e }}",
+      unit: "{{ (it.unit if it.unit is defined else '')|e }}",
+      qty: "{{ (it.quantity if it.quantity is defined else (it.qty if it.qty is defined else 0)) }}",
+      rate: "{{ (it.unit_price if it.unit_price is defined else (it.rate if it.rate is defined else '')) }}"
+    }{% if not loop.last %},{% endif %}
+    {% endfor %}
+  ];
+
+  if(initialItems.length){
+    initialItems.forEach(function(it){ createRow(it); });
+  } else {
+    // optional: start with one empty row
+    // createRow();
+  }
+})();
+</script>
+{% endblock %}

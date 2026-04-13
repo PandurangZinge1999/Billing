@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Invoice #{{ invoice.id }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Invoice: {{ invoice.invoice_number or invoice.id }}</h2>
+    <div>
+      <a class="btn btn-outline-primary" href="{{ url_for('edit_invoice', invoice_id=invoice.id) }}">Edit</a>
+      <a class="btn btn-secondary" href="{{ url_for('index') }}">Back to list</a>
+    </div>
+  </div>
+
+  <div class="row mb-3">
+    <div class="col-md-4">
+      <strong>Date</strong>
+      <div>{{ invoice.date.strftime('%Y-%m-%d') if invoice.date else 'N/A' }}</div>
+    </div>
+    <div class="col-md-4">
+      <strong>Customer</strong>
+      <div>
+        {% if invoice.customer %}
+          {{ invoice.customer.name }}
+        {% elif invoice.customer_name %}
+          {{ invoice.customer_name }}
+        {% else %}
+          (unknown)
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-4">
+      <strong>Notes</strong>
+      <div>{{ invoice.notes or '-' }}</div>
+    </div>
+  </div>
+
+  <h4>Items</h4>
+  {% if invoice.items and invoice.items|length > 0 %}
+  <table class="table table-sm table-bordered">
+    <thead class="table-light">
+      <tr>
+        <th style="width:40px">#</th>
+        <th>Description</th>
+        <th style="width:90px">Qty</th>
+        <th style="width:110px">Unit Price</th>
+        <th style="width:120px">Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% set subtotal = namespace(value=0) %}
+      {% for it in invoice.items %}
+      {% set qty = (it.quantity if it.quantity is defined else (it.qty if it.qty is defined else 0)) %}
+      {% set rate = (it.unit_price if it.unit_price is defined else (it.rate if it.rate is defined else 0)) %}
+      {% set amount = (qty|float * rate|float) %}
+      <tr>
+        <td>{{ loop.index }}</td>
+        <td>{{ (it.description if it.description is defined else (it.item_name if it.item_name is defined else '-')) }}</td>
+        <td class="text-right">{{ qty }}</td>
+        <td class="text-right">{{ "%.2f"|format(rate|float) }}</td>
+        <td class="text-right">{{ "%.2f"|format(amount) }}</td>
+      </tr>
+      {% set subtotal.value = subtotal.value + amount %}
+      {% endfor %}
+    </tbody>
+    <tfoot>
+      <tr>
+        <th colspan="4" class="text-end">Subtotal</th>
+        <th class="text-right">{{ "%.2f"|format(subtotal.value) }}</th>
+      </tr>
+      <tr>
+        <th colspan="4" class="text-end">Tax %</th>
+        <th class="text-right">{{ "%.2f"|format(invoice.tax_percent or 0) }}</th>
+      </tr>
+      <tr>
+        <th colspan="4" class="text-end">Total</th>
+        <th class="text-right">
+          {%- set tax = (invoice.tax_percent or 0) -%}
+          {%- set total = subtotal.value + (subtotal.value * (tax|float) / 100.0) -%}
+          {{ "%.2f"|format(total) }}
+        </th>
+      </tr>
+    </tfoot>
+  </table>
+  {% else %}
+    <p>No items on this invoice.</p>
+  {% endif %}
+</div>
+{% endblock %}

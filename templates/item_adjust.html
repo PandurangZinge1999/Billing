@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="container mt-3">
+  <h2>Adjust Stock — {{ item.item_name }}</h2>
+
+  <div class="mb-3">
+    <label>Customer</label>
+    <input type="text" class="form-control" value="{{ item.customer.name }} ({{ item.customer.code }})" readonly>
+  </div>
+
+  <div class="mb-3">
+    <label>Current Stock</label>
+    <input type="number" class="form-control" value="{{ item.item_stock }}" readonly>
+  </div>
+
+  <form method="POST" action="{{ url_for('item_adjust', item_id=item.id) }}">
+    <div class="mb-3">
+      <label>Change (use negative to decrease)</label>
+      <input type="number" name="delta" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+      <label>Reason</label>
+      <input type="text" name="reason" class="form-control" placeholder="Damaged / Received / Correction ...">
+    </div>
+
+    <button type="submit" class="btn btn-primary">Apply Adjustment</button>
+    <a href="{{ url_for('item_list') }}" class="btn btn-secondary ms-2">Back to Items</a>
+  </form>
+</div>
+{% endblock %}

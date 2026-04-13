@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h3>Users</h3>
+    <a href="{{ url_for('users_new') }}" class="btn btn-primary">Create User</a>
+  </div>
+
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Username</th>
+        <th>Role</th>
+        <th>Customers / Access</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.id }}</td>
+        <td>{{ u.username }}</td>
+        <td>{{ u.role }}</td>
+        <td>
+         {% if u.customers|length == 0 %}
+            <span class="text-muted">-- none --</span>
+          {% else %}
+            {{ u.customers | map(attribute='name') | join(', ') }}
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('users_edit', user_id=u.id) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+          {% if current_user.id != u.id %}
+            <form method="post" action="{{ url_for('users_delete', user_id=u.id) }}" style="display:inline;" onsubmit="return confirm('Delete user {{ u.username }}?');">
+              <button class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

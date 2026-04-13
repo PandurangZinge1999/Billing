@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Print Invoices{% endblock %}
+{% block content %}
+<div class="container">
+  <h1>Print Invoices</h1>
+  {% for inv in invoices %}
+    <div class="card mb-3 p-3">
+      <h5>Invoice #{{ inv.invoice_number }} — {{ inv.date.strftime('%Y-%m-%d') if inv.date else '' }}</h5>
+      <div><strong>Customer:</strong> {{ inv.customer.name if inv.customer else '—' }}</div>
+      <div><strong>Amount:</strong> {{ "%.2f"|format(inv.total_amount) }}</div>
+      <hr>
+      <table class="table table-sm">
+        <thead><tr><th>Description</th><th>Qty</th><th>Unit</th><th>Total</th></tr></thead>
+        <tbody>
+        {% for it in inv.items %}
+          <tr>
+            <td>{{ it.description }}</td>
+            <td>{{ it.quantity }}</td>
+            <td>{{ it.unit_price }}</td>
+            <td>{{ "%.2f"|format(it.line_total) }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endfor %}
+  <script>
+    // optional: automatically open print dialog
+    window.print();
+  </script>
+</div>
+{% endblock %}
+

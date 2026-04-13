@@ -1,0 +1,87 @@
+
+--- Flask URL map ---
+endpoint: static                          rule: /static/<path:filename>         methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: register                        rule: /register                       methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: login                           rule: /login                          methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: logout                          rule: /logout                         methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: root                            rule: /                               methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: home                            rule: /home                           methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: index                           rule: /invoices                       methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: new_invoice                     rule: /invoice/new                    methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: invoice_view                    rule: /invoice/<int:invoice_id>       methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: edit_invoice                    rule: /invoice/<int:invoice_id>/edit  methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: invoice_next_number             rule: /invoice/next_number            methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: export_invoices_csv             rule: /invoices/export_invoices_csv   methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: print_invoices                  rule: /invoices/print_invoices        methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: customers_list                  rule: /customers                      methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: customers_new                   rule: /customers/new                  methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: customers_edit                  rule: /customers/<int:customer_id>/edit  methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: customers_delete                rule: /customers/<int:customer_id>/delete  methods: ['OPTIONS', 'POST']
+endpoint: list_customers_admin            rule: /customers                      methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: list_customers                  rule: /customers                      methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: new_customer                    rule: /customers/new                  methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: edit_customer                   rule: /customers/<int:cust_id>/edit   methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: delete_customer                 rule: /customers/<int:cust_id>/delete  methods: ['OPTIONS', 'POST']
+endpoint: company_profile                 rule: /customers/<int:customer_id>    methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: item_list                       rule: /items                          methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: item_new                        rule: /item/new                       methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: item_create                     rule: /item/create                    methods: ['OPTIONS', 'POST']
+endpoint: item_adjust                     rule: /item/<int:item_id>/adjust      methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: item_edit                       rule: /item/<int:item_id>/edit        methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: api_items_for_customer          rule: /api/customers/<int:customer_id>/items  methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: api_get_item                    rule: /api/items/<int:item_id>        methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: users_list                      rule: /users                          methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: users_new                       rule: /users/new                      methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: users_edit                      rule: /users/<int:user_id>/edit       methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: users_delete                    rule: /users/<int:user_id>/delete     methods: ['OPTIONS', 'POST']
+endpoint: list_users                      rule: /users                          methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: new_user                        rule: /users/new                      methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: create_user                     rule: /users/new                      methods: ['GET', 'HEAD', 'OPTIONS', 'POST']
+endpoint: delete_user                     rule: /users/<int:user_id>/delete     methods: ['OPTIONS', 'POST']
+endpoint: add_sample_data                 rule: /add-sample-data                methods: ['GET', 'HEAD', 'OPTIONS']
+endpoint: init_db                         rule: /init-db                        methods: ['GET', 'HEAD', 'OPTIONS']
+--- end url map ---
+
+Registered routes:
+static /static/<path:filename>
+register /register
+login /login
+logout /logout
+root /
+home /home
+index /invoices
+new_invoice /invoice/new
+invoice_view /invoice/<int:invoice_id>
+edit_invoice /invoice/<int:invoice_id>/edit
+invoice_next_number /invoice/next_number
+export_invoices_csv /invoices/export_invoices_csv
+print_invoices /invoices/print_invoices
+customers_list /customers
+customers_new /customers/new
+customers_edit /customers/<int:customer_id>/edit
+customers_delete /customers/<int:customer_id>/delete
+list_customers_admin /customers
+list_customers /customers
+new_customer /customers/new
+edit_customer /customers/<int:cust_id>/edit
+delete_customer /customers/<int:cust_id>/delete
+company_profile /customers/<int:customer_id>
+item_list /items
+item_new /item/new
+item_create /item/create
+item_adjust /item/<int:item_id>/adjust
+item_edit /item/<int:item_id>/edit
+api_items_for_customer /api/customers/<int:customer_id>/items
+api_get_item /api/items/<int:item_id>
+users_list /users
+users_new /users/new
+users_edit /users/<int:user_id>/edit
+users_delete /users/<int:user_id>/delete
+list_users /users
+new_user /users/new
+create_user /users/new
+delete_user /users/<int:user_id>/delete
+add_sample_data /add-sample-data
+init_db /init-db
+ * Serving Flask app 'app'
+ * Debug mode: on

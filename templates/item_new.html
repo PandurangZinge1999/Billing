@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Add Item Master</h2>
+
+<form method="POST" action="{{ url_for('item_new') }}">
+
+    <div class="mb-3">
+        <label>Customer</label>
+        <select name="customer_id" class="form-control" required>
+            <option value="">-- Select Customer --</option>
+            {% for c in customers %}
+                <option value="{{ c.id }}">{{ c.name }} ({{ c.code }})</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="mb-3">
+        <label>Item Code</label>
+        <input type="text" name="item_code" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Item Name</label>
+        <input type="text" name="item_name" class="form-control" required>
+    </div>
+
+    <div class="mb-3">
+        <label>Unit</label>
+        <input type="text" name="item_unit" class="form-control" placeholder="pcs/kg/box..">
+    </div>
+
+    <div class="mb-3">
+        <label>Stock</label>
+        <input type="number" name="item_stock" class="form-control" value="0">
+    </div>
+
+    <button type="submit" class="btn btn-success">Save Item</button>
+
+</form>
+
+{% endblock %}

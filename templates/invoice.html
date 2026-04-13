@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% block title %}Invoice {{ invoice.id }}{% endblock %}
+
+{% block content %}
+<div class="card p-4 mb-4">
+  <div class="row">
+    <div class="col-md-8">
+      {% if invoice.customer and invoice.customer.logo %}
+    <img src="{{ url_for('static', filename='uploads/' ~ invoice.customer.logo) }}"
+         class="invoice-logo"
+         alt="Logo">
+{% endif %}
+
+
+      <h2>{{ invoice.customer.name }}</h2>
+      <p>{{ invoice.customer.address or '' }}</p>
+      <p><strong>State:</strong> {{ invoice.customer.state or '' }}</p>
+    </div>
+    <div class="col-md-4 text-end">
+      <div class="card p-3">
+        <h5 class="mb-3">Summary</h5>
+        <p>Subtotal: {{ '%.2f'|format(subtotal) }}</p>
+        <p>Tax ({{ invoice.tax_percent }}%): {{ '%.2f'|format(tax) }}</p>
+        <h4>Total: {{ '%.2f'|format(total) }}</h4>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- items table (kept simple) -->
+<div class="card p-3">
+  <table class="table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Item Name</th>
+        <th>HSN / SAC</th>
+        <th>Qty</th>
+        <th>Unit</th>
+        <th>Rate</th>
+        <th>Amount</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for i, it in enumerate(invoice.items, start=1) %}
+      <tr>
+        <td>{{ i }}</td>
+        <td>{{ it.description }}</td>
+        <td>{{ it.hsn }}</td>
+        <td>{{ it.quantity }}</td>
+        <td>{{ it.unit }}</td>
+        <td>{{ '%.2f'|format(it.unit_price) }}</td>
+        <td>{{ '%.2f'|format(it.quantity * it.unit_price) }}</td>
+      </tr>
+      {% endfor %}
+      <tr>
+        <td colspan="6" class="text-end"><strong>Subtotal</strong></td>
+        <td><strong>{{ '%.2f'|format(subtotal) }}</strong></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="mt-3">
+  <h5>Bill Amount In Words</h5>
+  <p>{{ words }}</p>
+</div>
+{% endblock %}

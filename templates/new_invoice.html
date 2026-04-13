@@ -1,0 +1,347 @@
+{% extends "base.html" %}
+{% block title %}Create Invoice{% endblock %}
+{% block content %}
+<div class="container">
+  <h1 class="mt-4 mb-4">Create Invoice</h1>
+
+  <form method="post" id="invoice-form" novalidate>
+    <div class="row mb-3">
+      <div class="col-md-6">
+        <label for="invoice_number">Invoice Number</label>
+        <input type="text" class="form-control" id="invoice_number" name="invoice_number"
+               value="{{ default_invoice_number }}" readonly required>
+      </div>
+
+      <div class="col-md-3">
+        <label for="invoice_date">Invoice Date</label>
+        <input type="text" class="form-control" id="invoice_date" name="invoice_date"
+               value="{{ current_date.strftime('%d-%m-%Y') if current_date else '' }}">
+      </div>
+
+      <div class="col-md-3">
+        <label for="tax_percent">Tax %</label>
+        <input type="number" step="0.01" class="form-control" id="tax_percent" name="tax_percent" value="0">
+      </div>
+    </div>
+
+    <div class="row mb-3">
+      <div class="col-md-8">
+        <label for="customer_id">Customer</label>
+        <select class="form-control" name="customer_id" id="customer_id" required>
+          <option value="">-- choose customer --</option>
+          {% for c in customers %}
+            <option value="{{ c.id }}" {% if default_customer_id and default_customer_id == c.id %}selected{% endif %}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <h4>Items</h4>
+    <input type="hidden" name="item-count" id="item-count" value="0">
+    <table class="table table-bordered">
+      <thead>
+        <tr>
+          <th style="width:40px">#</th>
+          <th>Item / Description</th>
+          <th>HSN/SAC</th>
+          <th style="width:100px">Qty</th>
+          <th style="width:120px">Unit</th>
+          <th style="width:120px">Rate</th>
+          <th style="width:110px">Action</th>
+        </tr>
+      </thead>
+      <tbody id="items-body"></tbody>
+    </table>
+
+    <button type="button" id="add-row-btn" class="btn btn-secondary mb-3">Add Row</button>
+
+    <div class="form-group mt-3">
+      <label for="notes">Notes</label>
+      <textarea class="form-control" id="notes" name="notes" rows="4"></textarea>
+    </div>
+
+    <div class="mt-3">
+      <button class="btn btn-primary">Create Invoice</button>
+      <a class="btn btn-link" href="{{ url_for('index') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+(function(){
+  const invoiceField = document.getElementById('invoice_number');
+  const customerSelect = document.getElementById('customer_id');
+
+  // Fetch per-customer next number when customer changes
+  function fetchNextNumberForCustomer(cid){
+    if(!cid) return;
+    fetch(`/invoice/next_number?customer_id=${encodeURIComponent(cid)}`)
+      .then(r => r.json())
+      .then(j => {
+        if(j && j.next_invoice_number){
+          invoiceField.value = j.next_invoice_number;
+        }
+      })
+      .catch(e => {
+        console.warn('next_number fetch failed', e);
+      });
+  }
+
+  // If a customer is pre-selected on load, fetch its next number
+  if(customerSelect && customerSelect.value){
+    fetchNextNumberForCustomer(customerSelect.value);
+  }
+
+  if(customerSelect){
+    customerSelect.addEventListener('change', function(e){
+      const cid = e.target.value;
+      if(!cid) return;
+      fetchNextNumberForCustomer(cid);
+    });
+  }
+
+  // Item rows management
+  const itemsBody = document.getElementById('items-body');
+  const itemCountEl = document.getElementById('item-count');
+  const addBtn = document.getElementById('add-row-btn');
+
+  function getNextIndex(){ return parseInt(itemCountEl.value||'0',10) + 1; }
+  function updateItemCount(v){ itemCountEl.value = v; }
+
+  // createRow: builds a row with names matching server expectations
+  function createRow(data){
+    const idx = getNextIndex();
+    const tr = document.createElement('tr');
+    tr.id = 'row-' + idx;
+    tr.className = 'invoice-item-row';
+
+    const safe = v => (v === undefined || v === null) ? '' : String(v).replace(/"/g,'&quot;');
+
+    tr.innerHTML = `
+      <td>${idx}</td>
+      <td>
+        <!-- desc-N visible; enhancer will replace this with select for item master -->
+        <input type="text" name="desc-${idx}" class="form-control desc-field" placeholder="Description / Item name" value="${safe(data && (data.item_name || data.desc) ? (data.item_name || data.desc) : '')}">
+        <!-- item_name-N hidden (server reads item_name-N or desc-N as before) -->
+        <input type="hidden" name="item_name-${idx}" class="item-name-hidden" value="${safe(data && data.item_name ? data.item_name : '')}">
+      </td>
+      <td>
+        <input type="text" name="hsn-${idx}" class="form-control hsn-field" placeholder="HSN/SAC" value="${safe(data && data.hsn ? data.hsn : '')}">
+      </td>
+      <td style="width:100px">
+        <input type="number" name="qty-${idx}" class="form-control qty-field" value="${safe(data && data.qty ? data.qty : 1)}" min="0">
+      </td>
+      <td style="width:120px">
+        <input type="text" name="unit-${idx}" class="form-control unit-field" value="${safe(data && data.unit ? data.unit : '')}">
+      </td>
+      <td style="width:120px">
+        <input type="text" name="rate-${idx}" class="form-control rate-field" value="${safe(data && data.rate ? data.rate : '0.00')}">
+      </td>
+      <td style="width:110px">
+        <input type="number" name="stock-${idx}" class="form-control stock-field" value="${safe(data && data.stock ? data.stock : 0)}" readonly style="margin-bottom:6px;">
+        <button type="button" class="btn btn-danger btn-sm remove-row" onclick="removeRow(${idx})">Remove</button>
+      </td>
+    `;
+    itemsBody.appendChild(tr);
+    updateItemCount(idx);
+
+    // enhance the row (STEP-C): this replaces desc with select if items exist
+    if (window.enhanceIncomingRow) window.enhanceIncomingRow(tr);
+  }
+
+  window.removeRow = function(idx){
+    const r = document.getElementById('row-' + idx);
+    if(!r) return;
+    r.parentNode.removeChild(r);
+
+    // reindex rows and rename inputs
+    const rows = itemsBody.querySelectorAll('tr');
+    let count = 0;
+    rows.forEach((row,i) => {
+      count = i+1;
+      row.id = 'row-' + count;
+      // update first cell number
+      const firstCell = row.cells[0];
+      if (firstCell) firstCell.textContent = count;
+
+      // update input names
+      const inputs = row.querySelectorAll('input');
+      inputs.forEach(inp => {
+        const old = inp.getAttribute('name') || '';
+        const parts = old.split('-');
+        // If field uses pattern with trailing index, replace last part
+        parts[parts.length-1] = count;
+        inp.setAttribute('name', parts.join('-'));
+      });
+
+      // update remove button onclick index if present
+      const rem = row.querySelector('.remove-row');
+      if (rem) rem.setAttribute('onclick', `removeRow(${count})`);
+    });
+    updateItemCount(count);
+  };
+
+  addBtn.addEventListener('click', function(){ createRow(); });
+
+  // Pre-populate if template passes `items` (optional)
+  {% if items is defined and items %}
+  (function(){
+    const initial = [
+      {% for it in items %}
+      {
+        item_name: "{{ (it.description if it.description is defined else (it.item_name if it.item_name is defined else ''))|e }}",
+        hsn: "{{ (it.hsn if it.hsn is defined else '')|e }}",
+        unit: "{{ (it.unit if it.unit is defined else '')|e }}",
+        qty: "{{ (it.quantity if it.quantity is defined else (it.qty if it.qty is defined else '1')) }}",
+        rate: "{{ (it.unit_price if it.unit_price is defined else (it.rate if it.rate is defined else '0.00')) }}",
+        stock: "{{ (it.stock if it.stock is defined else '0') }}"
+      }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ];
+    initial.forEach(it => createRow(it));
+  })();
+  {% endif %}
+})();
+</script>
+
+<!-- ===== STEP-C: Item Master UI enhancer (paste this AFTER your createRow code) ===== -->
+<script>
+(function(){
+  let cache = { customer_id: null, items: [] };
+
+  async function fetchItems(customerId){
+    if (!customerId) return [];
+    if (String(cache.customer_id) === String(customerId)) return cache.items;
+    try {
+      const r = await fetch(`/api/customers/${customerId}/items`, { credentials: 'same-origin' });
+      if (!r.ok) { cache = {customer_id: customerId, items: []}; return []; }
+      const data = await r.json();
+      cache = { customer_id: customerId, items: (data.items || []) };
+      return cache.items;
+    } catch(err){
+      console.error("fetchItems:", err);
+      cache = { customer_id: customerId, items: [] };
+      return [];
+    }
+  }
+
+  function makeSelect(items, name){
+    const sel = document.createElement('select');
+    sel.className = 'form-select item-select';
+    sel.name = name;
+
+    const empty = document.createElement('option');
+    empty.value = '';
+    empty.textContent = '-- Select item --';
+    sel.appendChild(empty);
+
+    items.forEach(it=>{
+      const opt = document.createElement('option');
+      // We keep option.value as the textual name to preserve current server behavior.
+      opt.value = it.name || '';
+      opt.dataset.code = it.code || '';
+      opt.dataset.unit = it.unit || '';
+      opt.dataset.stock = String(it.stock || 0);
+      opt.textContent = (it.code ? it.code + ' — ' : '') + (it.name || '');
+      sel.appendChild(opt);
+    });
+
+    sel.addEventListener('change', ()=> onSelectChange(sel));
+    return sel;
+  }
+
+  function onSelectChange(sel){
+    const row = sel.closest('tr');
+    if (!row) return;
+    const opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value){
+      setField(row, 'unit', '');
+      setField(row, 'stock', '');
+      setField(row, 'desc', '');
+      setHiddenItemName(row, '');
+      return;
+    }
+    // visible description (desc-N) gets item name (human readable)
+    setField(row, 'desc', opt.value);
+    // also set the hidden item_name-N so server receives textual item name via item_name-N (backwards compatible)
+    setHiddenItemName(row, opt.value);
+    setField(row, 'unit', opt.dataset.unit || '');
+    setField(row, 'stock', opt.dataset.stock || 0);
+  }
+
+  function setField(row, baseName, value){
+    const el = row.querySelector(`[name^="${baseName}-"]`);
+    if (!el) return;
+    el.value = value;
+  }
+
+  function setHiddenItemName(row, value){
+    const el = row.querySelector(`input[name^="item_name-"]`);
+    if (!el){
+      // no hidden field? nothing to do
+      return;
+    }
+    el.value = value;
+  }
+
+  async function enhanceRow(row){
+    if (!row || row.dataset.enhanced === '1') return;
+    row.dataset.enhanced = '1';
+
+    const customerSel = document.querySelector('[name="customer_id"]');
+    const custId = customerSel ? customerSel.value : null;
+    const items = await fetchItems(custId);
+
+    // find desc input
+    const descInput = row.querySelector('input[name^="desc-"], textarea[name^="desc-"]');
+    if (!descInput) return;
+
+    if (items.length > 0){
+      const prevVal = (descInput.value || '').trim();
+      // make a select named same as desc input so server won't see different field (we preserve item_name hidden)
+      const select = makeSelect(items, descInput.name);
+      descInput.parentNode.replaceChild(select, descInput);
+
+      // if previous value matches any option, preselect and fire change
+      if (prevVal){
+        for (let i=0;i<select.options.length;i++){
+          const opt = select.options[i];
+          if (opt.value.toLowerCase() === prevVal.toLowerCase() ||
+              opt.textContent.toLowerCase().includes(prevVal.toLowerCase())){
+            select.selectedIndex = i;
+            onSelectChange(select);
+            break;
+          }
+        }
+      }
+    } else {
+      // no items for this customer — just leave the text input (do not replace)
+      descInput.placeholder = 'No items for selected customer';
+    }
+  }
+
+  // Re-enhance all invoice rows when customer changes
+  document.addEventListener('change', async (ev)=>{
+    if (ev.target.matches('[name="customer_id"]')) {
+      cache = { customer_id: null, items: [] };
+      const rows = document.querySelectorAll('tr.invoice-item-row');
+      for (let r of rows) await enhanceRow(r);
+    }
+  });
+
+  // Called externally after a new row is appended
+  window.enhanceIncomingRow = function(rowEl){
+    enhanceRow(rowEl);
+  };
+
+  // Auto-enhance existing rows on load
+  window.addEventListener('load', ()=>{
+    const rows = document.querySelectorAll('tr.invoice-item-row');
+    rows.forEach(r => enhanceRow(r));
+  });
+
+})();
+</script>
+<!-- ===== end STEP-C ===== -->
+
+{% endblock %}

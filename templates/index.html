@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}Invoices - Billing App{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3">Invoices</h1>
+
+  <div>
+    {% if session.get('role') == 'admin' %}
+      <a href="{{ url_for('init_db') }}" class="btn btn-secondary me-2">Init DB</a>
+      <a href="{{ url_for('add_sample_data') }}" class="btn btn-info text-white me-2">Add Sample Data</a>
+    {% endif %}
+    <a href="{{ url_for('new_invoice') }}" class="btn btn-primary">New Invoice</a>
+  </div>
+</div>
+
+<form method="get" class="row g-2 align-items-center mb-3" action="{{ url_for('index') }}">
+  <div class="col-auto">
+    <input class="form-control" name="start" placeholder="YYYY-MM-DD" value="{{ start or '' }}">
+  </div>
+  <div class="col-auto">
+    <input class="form-control" name="end" placeholder="YYYY-MM-DD" value="{{ end or '' }}">
+  </div>
+  <div class="col-auto">
+    <button class="btn btn-outline-primary" type="submit">Filter</button>
+    <a class="btn btn-link" href="{{ url_for('index') }}">Reset</a>
+  </div>
+</form>
+
+<table class="table table-bordered table-hover align-middle">
+  <thead class="table-light">
+    <tr>
+      <th style="width:60px;">#</th>
+      <th style="width:140px;">Date</th>
+      <th>Customer</th>
+      <th style="width:90px; text-align:center;">Items</th>
+      <th style="width:160px; text-align:right;">Amount</th>
+      <th style="width:160px;">Action</th>
+    </tr>
+  </thead>
+  <tbody>
+    {# Defensive defaults #}
+    {% set assigned_customer_id = assigned_customer_id if assigned_customer_id is defined else None %}
+    {% set shown = false %}
+
+    {% if invoices %}
+      {% for inv in invoices %}
+        {% if not assigned_customer_id or inv.customer_id == assigned_customer_id %}
+          <tr>
+            <td>{{ loop.revindex }}</td>
+            <td>{{ inv.date.strftime('%Y-%m-%d') if inv.date else '-' }}</td>
+            <td>{{ inv.customer.name if inv.customer else '—' }}</td>
+            <td class="text-center">
+              {% if inv.items is defined %}
+                {{ inv.items|length }}
+              {% elif inv.items_count is defined %}
+                {{ inv.items_count }}
+              {% else %}
+                0
+              {% endif %}
+            </td>
+            <td class="text-end">
+              {{ '%.2f' % (inv.total_amount if (inv.total_amount is defined and inv.total_amount is not none) else (
+                   (inv.total if inv.total is defined else 0)
+                 )) }}
+            </td>
+            <td>
+              <a class="btn btn-sm btn-outline-primary" href="{{ url_for('invoice_view', invoice_id=inv.id) }}">View</a>
+
+              {% if current_user.is_authenticated and (current_user.role == 'admin' or inv.created_by == current_user.id) %}
+                <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('edit_invoice', invoice_id=inv.id) }}">Edit</a>
+              {% else %}
+                <button class="btn btn-sm btn-outline-secondary" disabled>Edit</button>
+              {% endif %}
+            </td>
+          </tr>
+          {% set shown = true %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+
+    {% if not shown %}
+      <tr>
+        <td colspan="6" class="text-center py-4">No invoices found.</td>
+      </tr>
+    {% endif %}
+  </tbody>
+</table>
+{% endblock %}

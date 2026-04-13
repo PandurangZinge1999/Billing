@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Item Master{% endblock %}
+
+{% block content %}
+<div class="d-flex align-items-center mb-3">
+  <h2 class="me-auto">Item Master List</h2>
+  <a class="btn btn-primary" href="{{ url_for('item_new') }}">+ Add Item</a>
+</div>
+
+<table class="table table-bordered table-striped">
+    <thead class="table-light">
+        <tr>
+            <th style="width:60px;">Sr No</th>
+            <th>Customer</th>
+            <th>Item Code</th>
+            <th>Item Name</th>
+            <th>Unit</th>
+            <th style="width:120px;">Stock</th>
+            <th style="width:160px;">Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in items %}
+        <tr>
+            <!-- loop.index gives 1-based sequential number according to the ordered items list -->
+            <td>{{ loop.index }}</td>
+            <td>{{ item.customer.name if item.customer else '—' }}</td>
+            <td>{{ item.item_code }}</td>
+            <td>{{ item.item_name }}</td>
+            <td>{{ item.item_unit }}</td>
+            <td class="text-end">{{ item.item_stock }}</td>
+            <td>
+                <div class="d-flex gap-2">
+                  {# Show actions only if user can access this item's customer #}
+                  {% if current_user.can_access_customer(item.customer_id) %}
+                    <a class="btn btn-sm btn-outline-primary" href="{{ url_for('item_edit', item_id=item.id) }}">Edit</a>
+                    <a class="btn btn-sm btn-warning" href="{{ url_for('item_adjust', item_id=item.id) }}">Adjust</a>
+                  {% else %}
+                    <span class="text-muted small">No actions</span>
+                  {% endif %}
+                </div>
+            </td>
+        </tr>
+        {% else %}
+        <tr>
+            <td colspan="7" class="text-center">No items found.</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
